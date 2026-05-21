@@ -1,0 +1,94 @@
+services:
+  # ── Local Hardhat blockchain node ──
+  hardhat:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    command: npx hardhat node --hostname 0.0.0.0
+    ports:
+      - '8545:8545'
+    volumes:
+      - shared_data:/shared
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-X", "POST", "-H", "Content-Type: application/json", "-d", "{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1}", "http://localhost:8545"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── One-shot: deploys contracts to the hardhat node ──
+  deployer:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    command: npx hardhat run scripts/deploy-docker.ts --network docker
+    depends_on:
+      hardhat:
+        condition: service_healthy
+    environment:
+      - HARDHAT_RPC_URL=http://hardhat:8545
+    volumes:
+      - shared_data:/shared
+
+  # ── PostgreSQL database ──
+  db:
+    image: postgres:14-alpine
+    restart: always
+    environment:
+      - POSTGRES_USER=bridge_user
+      - POSTGRES_PASSWORD=bridge_password
+      - POSTGRES_DB=bridge_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bridge_user -d bridge_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Relayer service ──
+  relayer:
+    build:
+      context: ./relayer
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://bridge_user:bridge_password@db:5432/bridge_db
+      - SOURCE_CHAIN_RPC_URL=http://hardhat:8545
+      - DESTINATION_CHAIN_RPC_URL=http://hardhat:8545
+      - SOURCE_CHAIN_ID=31337
+      - DESTINATION_CHAIN_ID=31337
+      - RELAYER_API_PORT=3001
+    ports:
+      - '3001:3001'
+    volumes:
+      - shared_data:/shared
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ── Frontend dApp ──
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - '3000:3000'
+    depends_on:
+      - relayer
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  shared_data:
