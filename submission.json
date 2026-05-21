@@ -1,0 +1,15 @@
+{
+  "sourceChain": {
+    "chainId": 11155111,
+    "rpcUrl": "https://eth-sepolia.g.alchemy.com/v2/YOUR_API_KEY",
+    "bridgeContractAddress": "0x0000000000000000000000000000000000000000",
+    "tokenContractAddress": "0x0000000000000000000000000000000000000000"
+  },
+  "destinationChain": {
+    "chainId": 80002,
+    "rpcUrl": "https://polygon-amoy.g.alchemy.com/v2/YOUR_API_KEY",
+    "bridgeContractAddress": "0x0000000000000000000000000000000000000000",
+    "wrappedTokenContractAddress": "0x0000000000000000000000000000000000000000"
+  },
+  "relayerApiUrl": "http://localhost:3001"
+}

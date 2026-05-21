@@ -1,0 +1,26 @@
+{
+  "name": "multisig-token-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A cross-chain ERC-20 token bridge for EVM testnets with multi-signature validator consensus",
+  "workspaces": [
+    "contracts",
+    "relayer",
+    "frontend"
+  ],
+  "scripts": {
+    "contracts:compile": "yarn workspace contracts compile",
+    "contracts:test": "yarn workspace contracts test",
+    "contracts:deploy:source": "yarn workspace contracts deploy:source",
+    "contracts:deploy:destination": "yarn workspace contracts deploy:destination",
+    "relayer:dev": "yarn workspace relayer dev",
+    "relayer:build": "yarn workspace relayer build",
+    "frontend:dev": "yarn workspace frontend dev",
+    "frontend:build": "yarn workspace frontend build",
+    "docker:up": "docker-compose up -d --build",
+    "docker:down": "docker-compose down"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
